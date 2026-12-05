@@ -1,0 +1,21 @@
+{
+  "ravdess": "data/RAVDESS",
+  "tess": null,
+  "emodb": null,
+  "arch": "cnn_lstm",
+  "epochs": 80,
+  "batch_size": 32,
+  "lr": 0.001,
+  "weight_decay": 0.01,
+  "hidden": 128,
+  "dropout": 0.3,
+  "patience": 15,
+  "augment_copies": 2,
+  "duration": 3.0,
+  "n_mfcc": 40,
+  "seed": 42,
+  "out": "runs/cnn_lstm",
+  "cache_dir": "feature_cache",
+  "predict": null,
+  "checkpoint": null
+}

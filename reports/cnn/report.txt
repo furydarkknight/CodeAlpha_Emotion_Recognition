@@ -1,0 +1,17 @@
+split: speaker-independent (24 speakers)
+accuracy=0.5792 macro_f1=0.5324
+
+              precision    recall  f1-score   support
+
+       angry      0.688     0.688     0.688        32
+        calm      0.683     0.875     0.767        32
+     disgust      0.560     0.875     0.683        32
+        fear      0.488     0.656     0.560        32
+       happy      0.000     0.000     0.000        32
+     neutral      0.407     0.688     0.512        16
+         sad      0.438     0.219     0.292        32
+    surprise      0.846     0.688     0.759        32
+
+    accuracy                          0.579       240
+   macro avg      0.514     0.586     0.532       240
+weighted avg      0.521     0.579     0.534       240
