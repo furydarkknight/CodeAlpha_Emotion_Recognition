@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Educational Speech Emotion Recognition web app using PyTorch CNN, BiLSTM, and CNN-BiLSTM models trained on RAVDESS.">
+  <title>{% block title %}VoxSense SER — Speech Emotion Recognition{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="{{ url_for('index') }}" aria-label="VoxSense SER Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+            <rect width="64" height="64" rx="16" fill="currentColor" opacity="0.14"/>
+            <rect x="12" y="25" width="6" height="14" rx="3" fill="currentColor"/>
+            <rect x="22" y="16" width="6" height="32" rx="3" fill="currentColor"/>
+            <rect x="32" y="10" width="6" height="44" rx="3" fill="currentColor"/>
+            <rect x="42" y="19" width="6" height="26" rx="3" fill="currentColor"/>
+            <rect x="52" y="26" width="6" height="12" rx="3" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>VoxSense</strong>
+          <small>Speech Emotion ML</small>
+        </span>
+      </a>
+
+      <button
+        type="button"
+        id="nav-toggle"
+        class="nav-toggle"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+        aria-controls="primary-nav"
+      >
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}" class="nav-link {% if active_page == 'home' %}active{% endif %}">Analyser</a>
+        <a href="{{ url_for('challenge') }}" class="nav-link {% if active_page == 'challenge' %}active{% endif %}">Challenge</a>
+        <a href="{{ url_for('model_info_page') }}" class="nav-link {% if active_page == 'model_info' %}active{% endif %}">Model Info</a>
+        <a href="{{ url_for('about') }}" class="nav-link {% if active_page == 'about' %}active{% endif %}">About</a>
+        <button type="button" id="open-disclaimer-btn" class="btn-ghost btn-sm" title="Review educational & privacy notice">
+          Before You Start
+        </button>
+        <button
+          type="button"
+          id="theme-toggle"
+          class="btn-icon"
+          aria-label="Toggle dark mode"
+          aria-pressed="false"
+          title="Switch light/dark theme"
+        >
+          <span class="theme-icon-sun" aria-hidden="true">☀️</span>
+          <span class="theme-icon-moon" aria-hidden="true">🌙</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="sticky-footer" role="contentinfo">
+    <div class="container footer-inner">
+      <p class="footer-disclaimer">
+        <strong>Educational ML Demo:</strong> Trained on acted emotional speech (RAVDESS, 24 North-American actors).
+        Not a measure of true feelings or mental state; never use for hiring, surveillance, medical, legal, or safety decisions.
+      </p>
+      <div class="footer-meta">
+        <span>Audio processed in memory only — never stored or logged.</span>
+        <button type="button" class="link-btn" id="footer-disclaimer-btn">Read full notice</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- One-time dismissible (reopenable) Before You Start Modal -->
+  <div id="disclaimer-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="badge badge-warn">Educational Demo Notice</span>
+        <h2 id="modal-title">Before You Start</h2>
+      </div>
+      <div class="modal-body">
+        <p>
+          <strong>What this app does:</strong> It extracts acoustic features (MFCCs + Δ + ΔΔ) from short speech clips
+          and outputs <em>model confidence</em> scores across 8 acted emotion categories learned from the
+          <strong>RAVDESS</strong> dataset (24 North-American actors reading scripted sentences).
+        </p>
+        <ul class="modal-list">
+          <li><strong>Not mind-reading:</strong> Real-world test accuracy is <strong>51–58%</strong> (chance is 12.5%). It detects acted vocal patterns, not true feelings or mental state.</li>
+          <li><strong>Prohibited uses:</strong> Do not use for hiring, surveillance, mental-health screening, legal, or safety decisions.</li>
+          <li><strong>Privacy first:</strong> Your audio is decoded in your browser and processed strictly in RAM on the server. Nothing is saved to disk, logged, or sent to third parties.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <a href="{{ url_for('model_info_page') }}" class="btn-secondary">Inspect Model Metrics</a>
+        <button type="button" id="dismiss-modal-btn" class="btn-primary">I Understand — Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

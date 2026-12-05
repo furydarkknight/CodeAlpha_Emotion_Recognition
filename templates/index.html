@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block title %}VoxSense SER — Speech Emotion Analyser{% endblock %}
+
+{% block content %}
+<section class="hero-band">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <span class="pill-badge">CodeAlpha Internship • Task 2 • PyTorch + Signal Processing</span>
+      <h1>Emotion Recognition from Speech</h1>
+      <p class="hero-sub">
+        Record your voice or upload an audio clip to inspect how <strong>CNN</strong>, <strong>BiLSTM</strong>,
+        and <strong>CNN-BiLSTM</strong> models classify acted emotional speech using 40-band MFCCs, Δ, and ΔΔ features.
+      </p>
+      <div class="privacy-strip" aria-label="Privacy guarantee">
+        <span aria-hidden="true">🔒</span>
+        <span><strong>Zero-storage privacy:</strong> Audio is processed in memory and never saved or logged. Browser history stays local in your <code>localStorage</code>.</span>
+      </div>
+    </div>
+    <div class="hero-stats card glass">
+      <div class="stat-item">
+        <span class="stat-label">Default Model</span>
+        <strong class="stat-value">CNN-BiLSTM</strong>
+        <small>Best macro-F1 (0.5328)</small>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Classes</span>
+        <strong class="stat-value">8 Emotions</strong>
+        <small>RAVDESS (12.5% chance)</small>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Input Window</span>
+        <strong class="stat-value">22.05 kHz</strong>
+        <small>3s sliding windows</small>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container workspace-grid">
+  <!-- Left column: Audio capture & controls -->
+  <div class="card panel-input">
+    <div class="panel-header">
+      <h2>1. Provide Speech Audio</h2>
+      <div class="segmented" role="tablist" aria-label="Audio input mode">
+        <button type="button" role="tab" id="tab-record" class="seg-btn active" aria-selected="true" aria-controls="pane-record">
+          🎙️ Record
+        </button>
+        <button type="button" role="tab" id="tab-upload" class="seg-btn" aria-selected="false" aria-controls="pane-upload">
+          📁 Upload
+        </button>
+      </div>
+    </div>
+
+    <!-- Record Pane -->
+    <div id="pane-record" class="input-pane" role="tabpanel" aria-labelledby="tab-record">
+      <div class="recorder-stage">
+        <canvas id="live-waveform" width="600" height="120" aria-label="Live microphone waveform"></canvas>
+        <div class="meter-row">
+          <div class="level-track" aria-label="Microphone input level">
+            <div id="mic-level-bar" class="level-fill"></div>
+          </div>
+          <span id="record-timer" class="timer-badge">00:00 / 00:30</span>
+        </div>
+        <div class="recorder-controls">
+          <button type="button" id="btn-record" class="btn-record">
+            <span class="rec-dot" aria-hidden="true"></span>
+            <span id="btn-record-label">Start Recording</span>
+          </button>
+          <button type="button" id="btn-rerecord" class="btn-secondary hidden">Re-record</button>
+        </div>
+        <p id="mic-status-msg" class="helper-text">
+          Speak clearly for 1–5 seconds (up to 30 s). Audio is encoded to 22.05 kHz mono WAV in your browser.
+        </p>
+      </div>
+    </div>
+
+    <!-- Upload Pane -->
+    <div id="pane-upload" class="input-pane hidden" role="tabpanel" aria-labelledby="tab-upload">
+      <label id="dropzone" class="dropzone" for="audio-file-input" tabindex="0">
+        <input type="file" id="audio-file-input" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm" class="sr-only">
+        <span class="drop-icon" aria-hidden="true">🎵</span>
+        <strong>Drop an audio file here or click to browse</strong>
+        <small>WAV, MP3, M4A, OGG, FLAC • 0.5 s to 30 s • Max 10 MB</small>
+      </label>
+      <p id="upload-file-meta" class="helper-text"></p>
+    </div>
+
+    <!-- Audio Preview -->
+    <div id="audio-preview-box" class="audio-preview hidden">
+      <div class="preview-meta">
+        <span class="badge badge-info">Ready to analyse</span>
+        <span id="preview-info-text"></span>
+      </div>
+      <audio id="audio-player" controls preload="metadata"></audio>
+    </div>
+
+    <!-- Model selection + Actions -->
+    <div class="controls-section">
+      <div class="field-group">
+        <label for="model-select">2. Choose Model Architecture</label>
+        <select id="model-select" class="select-input">
+          <option value="cnn_lstm" selected>CNN-BiLSTM (Default — Best Macro-F1: 0.5328)</option>
+          <option value="cnn">2D CNN (Accuracy: 57.92%, Note: 0% Happy recall)</option>
+          <option value="lstm">BiLSTM + Attention (Accuracy: 50.83%, Overfit warning)</option>
+          <option value="ensemble">Ensemble (Average of all 3 models)</option>
+        </select>
+      </div>
+
+      <div class="action-buttons">
+        <button type="button" id="btn-analyse" class="btn-primary btn-lg" disabled>
+          Analyse Emotion
+        </button>
+        <button type="button" id="btn-compare" class="btn-secondary btn-lg" disabled>
+          Compare All 3 Models
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right column: Results -->
+  <div class="card panel-results">
+    <div class="panel-header">
+      <h2>3. Model Confidence Output</h2>
+      <div id="result-actions" class="result-actions hidden">
+        <button type="button" id="btn-copy-summary" class="btn-ghost btn-sm" title="Copy text summary">Copy</button>
+        <button type="button" id="btn-download-png" class="btn-ghost btn-sm" title="Download result card as PNG">Download PNG</button>
+        <button type="button" id="btn-print-pdf" class="btn-ghost btn-sm" title="Print or save as PDF">Print / PDF</button>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div id="results-empty" class="empty-state">
+      <div class="empty-illustration" aria-hidden="true">🎧</div>
+      <h3>Waiting for speech audio</h3>
+      <p>
+        Record a short phrase or upload an audio clip on the left, then click <strong>Analyse Emotion</strong>
+        to view model confidence scores, a sliding-window timeline, and acoustic feature maps.
+      </p>
+      <div class="tip-box">
+        <strong>Try saying:</strong> <em>"Kids are talking by the door"</em> or <em>"Dogs are sitting by the door"</em>
+        (actual RAVDESS neutral sentences) in different tones.
+      </div>
+    </div>
+
+    <!-- Loading skeleton -->
+    <div id="results-loading" class="loading-state hidden" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="loading-stage-text">Decoding audio in browser...</p>
+      <div class="skeleton-bars">
+        <div class="skeleton-line"></div>
+        <div class="skeleton-line"></div>
+        <div class="skeleton-line"></div>
+        <div class="skeleton-line"></div>
+      </div>
+    </div>
+
+    <!-- Single / Ensemble Result View -->
+    <div id="results-content" class="hidden">
+      <div id="unsure-banner" class="alert-banner alert-warn hidden" role="status">
+        <strong>Unsure prediction:</strong>
+        <span id="unsure-reason-text"></span>
+      </div>
+
+      <div class="top-prediction-card">
+        <div class="top-emoji" id="top-emoji" aria-hidden="true">😌</div>
+        <div class="top-details">
+          <div class="top-kicker">
+            <span id="top-model-badge" class="badge badge-info">CNN-BiLSTM</span>
+            <span id="top-duration-badge" class="badge badge-muted">3.0 s</span>
+          </div>
+          <h3 id="top-emotion-title">Calm</h3>
+          <p class="confidence-caption">
+            Top Model Confidence: <strong id="top-confidence-pct">0.0%</strong>
+          </p>
+        </div>
+      </div>
+
+      <!-- Top 3 pills -->
+      <div class="sub-block">
+        <h4>Top 3 Candidates</h4>
+        <div id="top3-grid" class="top3-grid"></div>
+      </div>
+
+      <!-- All 8 animated probability bars -->
+      <div class="sub-block">
+        <div class="sub-block-head">
+          <h4>All 8 Emotion Confidences</h4>
+          <span class="caption-muted">Softmax probability distribution (sum = 100%)</span>
+        </div>
+        <div id="prob-bars" class="prob-bars"></div>
+      </div>
+    </div>
+
+    <!-- Compare All 3 Models View -->
+    <div id="compare-content" class="hidden">
+      <div id="agreement-banner" class="agreement-banner">
+        <span class="agreement-pill" id="agreement-badge">3/3 Agree</span>
+        <strong id="agreement-text"></strong>
+      </div>
+      <div id="compare-grid" class="compare-grid"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Timeline & "See What the Model Sees" -->
+<section id="insights-section" class="container insights-grid hidden">
+  <div class="card">
+    <div class="panel-header">
+      <div>
+        <h2>Emotion Timeline</h2>
+        <p id="timeline-subtitle" class="caption-muted">3-second sliding window predictions (1-s hop)</p>
+      </div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="timeline-canvas" width="760" height="220" aria-label="Emotion timeline chart"></canvas>
+    </div>
+    <div id="timeline-pills" class="timeline-pills"></div>
+  </div>
+
+  <div class="card">
+    <div class="panel-header">
+      <div>
+        <h2>See What the Model Sees</h2>
+        <p class="caption-muted">Acoustic representations extracted at 22,050 Hz</p>
+      </div>
+      <div class="segmented segmented-sm" role="tablist" aria-label="Acoustic visualization tabs">
+        <button type="button" role="tab" class="viz-tab seg-btn active" data-viz="waveform" aria-selected="true">Waveform</button>
+        <button type="button" role="tab" class="viz-tab seg-btn" data-viz="mel" aria-selected="false">Mel-Spec</button>
+        <button type="button" role="tab" class="viz-tab seg-btn" data-viz="mfcc" aria-selected="false">MFCC + Δ</button>
+      </div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="viz-canvas" width="760" height="240" aria-label="Audio feature visualization"></canvas>
+    </div>
+    <p id="viz-caption" class="helper-text"></p>
+  </div>
+</section>
+
+<!-- Local History & Compare with Previous -->
+<section class="container history-section">
+  <div class="card">
+    <div class="panel-header">
+      <div>
+        <h2>Recent Analyses (Browser Only)</h2>
+        <p class="caption-muted">Stored locally in your browser's <code>localStorage</code> (last 10). Never sent to any server.</p>
+      </div>
+      <div class="history-actions">
+        <button type="button" id="btn-compare-prev" class="btn-secondary btn-sm" disabled>Compare with Previous</button>
+        <button type="button" id="btn-clear-history" class="btn-ghost btn-sm" disabled>Clear History</button>
+      </div>
+    </div>
+
+    <div id="history-diff-box" class="history-diff hidden"></div>
+    <div id="history-list" class="history-list">
+      <p class="caption-muted">No analyses yet in this browser.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/wav-encoder.js') }}"></script>
+<script src="{{ url_for('static', filename='js/recorder.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/analyser.js') }}"></script>
+{% endblock %}

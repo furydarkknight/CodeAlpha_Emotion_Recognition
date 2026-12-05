@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Model Info & Honest Benchmarks — VoxSense SER{% endblock %}
+
+{% block content %}
+<section class="hero-band hero-compact">
+  <div class="container">
+    <span class="pill-badge">Transparency & Evaluation</span>
+    <h1>Model Architecture, Metrics & Limitations</h1>
+    <p class="hero-sub">
+      Speaker-independent RAVDESS evaluation across 24 actors (240 test clips, 8 emotions, random chance = 12.5%).
+      Realistic 51–58% accuracy — reported honestly with failure modes.
+    </p>
+  </div>
+</section>
+
+<section class="container stack-gap">
+  <!-- Summary Benchmark Table -->
+  <div class="card">
+    <h2>1. Model Comparison (Speaker-Independent Test Set)</h2>
+    <p class="caption-muted">CNN-BiLSTM is used as the default model because it achieves the highest macro-F1 (0.5328) with zero collapsed emotion classes.</p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Test Accuracy</th>
+            <th>Macro-F1</th>
+            <th>Epochs Run</th>
+            <th>Final Train Acc</th>
+            <th>Best Val Acc</th>
+            <th>Key Observation</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for key in ['cnn_lstm', 'cnn', 'lstm'] %}
+          {% set m = info.models[key] %}
+          <tr class="{% if key == 'cnn_lstm' %}row-highlight{% endif %}">
+            <td>
+              <strong>{{ m.display_name }}</strong>
+              {% if key == 'cnn_lstm' %}<span class="badge badge-info">Default</span>{% endif %}
+            </td>
+            <td><strong>{{ "%.2f"|format(m.accuracy * 100) }}%</strong></td>
+            <td><strong>{{ "%.4f"|format(m.macro_f1) }}</strong></td>
+            <td>{{ m.epochs_trained }}</td>
+            <td>{{ "%.1f"|format(m.final_train_acc * 100) }}%</td>
+            <td>{{ "%.1f"|format(m.best_val_acc * 100) }}%</td>
+            <td>
+              {% if key == 'cnn_lstm' %}
+                Best macro-F1; balanced across all 8 emotions.
+              {% elif key == 'cnn' %}
+                <span class="text-warn">0.000 recall/F1 on "happy" (collapsed class).</span>
+              {% else %}
+                <span class="text-warn">Severe overfitting (~99.7% train vs ~55.8% val).</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Honest Findings Callout -->
+  <div class="two-col-grid">
+    <div class="card alert-card-warn">
+      <h3>⚠️ Finding: CNN Collapse on "Happy"</h3>
+      <p>
+        Although 2D CNN reaches the highest raw accuracy (<strong>57.92%</strong>), its per-class precision, recall, and F1
+        for <strong>happy</strong> are all <strong>0.000</strong> across all 32 test clips. It achieves higher overall accuracy
+        by over-predicting <em>calm</em> and <em>disgust</em> (87.5% recall each) while ignoring <em>happy</em>.
+      </p>
+    </div>
+    <div class="card alert-card-warn">
+      <h3>⚠️ Finding: BiLSTM Overfitting</h3>
+      <p>
+        The standalone 2-layer BiLSTM learns the training speakers quickly, climbing to <strong>99.72% train accuracy</strong>
+        by epoch 34, while validation accuracy stalls around <strong>55.8%</strong> (50.83% test). Adding the 3-block CNN
+        front-end (CNN-BiLSTM) curbs memorization and lifts macro-F1 to <strong>0.5328</strong>.
+      </p>
+    </div>
+  </div>
+
+  <!-- Per-class Metrics Tables -->
+  <div class="card">
+    <h2>2. Per-Class Test Metrics (240 Test Clips)</h2>
+    <div class="three-col-grid">
+      {% for key in ['cnn_lstm', 'cnn', 'lstm'] %}
+      {% set m = info.models[key] %}
+      <div class="sub-card">
+        <h3>{{ m.display_name }}</h3>
+        <p class="caption-muted">Acc: {{ "%.2f"|format(m.accuracy * 100) }}% • Macro-F1: {{ "%.4f"|format(m.macro_f1) }}</p>
+        <div class="table-wrap">
+          <table class="data-table data-table-compact">
+            <thead>
+              <tr>
+                <th>Emotion</th>
+                <th>Prec</th>
+                <th>Rec</th>
+                <th>F1</th>
+                <th>N</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in m.per_class %}
+              <tr class="{% if row.f1 == 0 %}row-danger{% endif %}">
+                <td>{{ emotion_meta[row.emotion].emoji }} {{ row.emotion }}</td>
+                <td>{{ "%.3f"|format(row.precision) }}</td>
+                <td>{{ "%.3f"|format(row.recall) }}</td>
+                <td><strong>{{ "%.3f"|format(row.f1) }}</strong></td>
+                <td>{{ row.support }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Confusion Matrices & Training Curves -->
+  <div class="card">
+    <h2>3. Confusion Matrices & Training Curves</h2>
+    <p class="caption-muted">Generated directly from the training and speaker-independent evaluation runs.</p>
+    <div class="three-col-grid">
+      {% for key in ['cnn_lstm', 'cnn', 'lstm'] %}
+      {% set m = info.models[key] %}
+      <div class="sub-card">
+        <h3>{{ m.display_name }}</h3>
+        <figure class="report-figure">
+          <img src="{{ url_for('static', filename='img/reports/' + key + '_confusion_matrix.png') }}" alt="{{ m.display_name }} confusion matrix" loading="lazy">
+          <figcaption>Confusion Matrix ({{ m.display_name }})</figcaption>
+        </figure>
+        <figure class="report-figure">
+          <img src="{{ url_for('static', filename='img/reports/' + key + '_curves.png') }}" alt="{{ m.display_name }} training and validation curves" loading="lazy">
+          <figcaption>Train/Val Loss & Accuracy Curves</figcaption>
+        </figure>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- How it Works + Limitations -->
+  <div class="two-col-grid">
+    <div class="card">
+      <h2>4. How It Works (Plain Language)</h2>
+      <ol class="pipeline-steps">
+        <li><strong>Resample & Mono:</strong> Browser decodes audio and converts it to 22,050 Hz mono 16-bit WAV.</li>
+        <li><strong>Silence Trim & Framing:</strong> Leading/trailing silence below −30 dB is trimmed; clips are padded or slid across 3.0-second windows (130 frames).</li>
+        <li><strong>MFCC + Δ + ΔΔ:</strong> Extracts 40 Mel-Frequency Cepstral Coefficients plus 1st &amp; 2nd temporal derivatives → <code>(3, 40, 130)</code> tensor.</li>
+        <li><strong>Normalisation:</strong> Standardized per channel and MFCC bin using training-set mean and standard deviation.</li>
+        <li><strong>Neural Classifier + Softmax:</strong> CNN / BiLSTM + Attention Pool produces logits converted to 8 emotion confidences.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>5. Honest Limitations</h2>
+      <ul class="limitations-list">
+        <li><strong>Acted studio speech only:</strong> Trained exclusively on RAVDESS scripted sentences spoken by 24 professional actors.</li>
+        <li><strong>Single dataset:</strong> TESS and EMO-DB were not included during training (<code>tess: null, emodb: null</code>).</li>
+        <li><strong>Accent, language & mic bias:</strong> North-American English actors in studio acoustics; real microphones, accents, and languages generalize poorly.</li>
+        <li><strong>RAVDESS-specific labels:</strong> "Calm" vs "Neutral" reflects RAVDESS actor instructions rather than universal emotion taxonomy.</li>
+        <li><strong>Noise sensitivity:</strong> Background noise, music, or overlapping speakers heavily distort MFCC features.</li>
+        <li><strong>Unsure threshold:</strong> Top confidence &lt; 35% or top-2 margin &lt; 10% flags the prediction as <em>Unsure</em>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+{% endblock %}

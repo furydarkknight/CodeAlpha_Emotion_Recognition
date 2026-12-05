@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}About & Credits — VoxSense SER{% endblock %}
+
+{% block content %}
+<section class="hero-band hero-compact">
+  <div class="container">
+    <span class="pill-badge">Project & Author</span>
+    <h1>About VoxSense SER</h1>
+    <p class="hero-sub">
+      Built for CodeAlpha Machine Learning Internship — Task 2: Emotion Recognition from Speech.
+    </p>
+  </div>
+</section>
+
+<section class="container two-col-grid">
+  <div class="card">
+    <h2>Author & Internship</h2>
+    <p>
+      <strong>Author:</strong> Yash Singhla, B.Tech CST, MAIT (Maharaja Agrasen Institute of Technology)<br>
+      <strong>Program:</strong> CodeAlpha Internship — Task 2 ("Emotion Recognition from Speech")<br>
+      <strong>Source Code:</strong> <a href="{{ repo_url }}" target="_blank" rel="noopener noreferrer">{{ repo_url }}</a>
+    </p>
+    <h3>Tech Stack</h3>
+    <ul class="modal-list">
+      <li><strong>ML & Signal Processing:</strong> PyTorch (CPU), Librosa, SoundFile, NumPy</li>
+      <li><strong>Web Backend:</strong> Python 3.12, Flask, Gunicorn (1 worker, 2 threads)</li>
+      <li><strong>Frontend:</strong> Jinja2, Vanilla JS, Web Audio API (client-side resampling & WAV encoding), HTML5 Canvas</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Dataset Credit & Ethics</h2>
+    <p>
+      Models were trained on the <strong>RAVDESS</strong> (Ryerson Audio-Visual Database of Emotional Speech and Song) dataset:
+    </p>
+    <blockquote class="sentence-box">
+      Livingstone SR, Russo FA (2018). The Ryerson Audio-Visual Database of Emotional Speech and Song (RAVDESS):
+      A dynamic, multimodal set of facial and vocal expressions in North American English. <em>PLoS ONE</em> 13(5): e0196391.
+    </blockquote>
+    <p>
+      RAVDESS is licensed under <strong>CC BY-NC-SA 4.0</strong> (non-commercial, educational use). No RAVDESS audio files are bundled in this repository.
+      The web application code is released under the <strong>MIT License</strong>.
+    </p>
+    <h3>Privacy Guarantee</h3>
+    <p>
+      All audio clips are processed strictly in server RAM and immediately discarded after inference. No database, analytics, cookies, or tracking scripts are used.
+    </p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}404 Not Found — VoxSense SER{% endblock %}
+
+{% block content %}
+<section class="container center-stage">
+  <div class="card empty-state">
+    <div class="empty-illustration" aria-hidden="true">🔇</div>
+    <h1>{{ error_title or "404 — Page Not Found" }}</h1>
+    <p>The page or audio route you requested could not be found.</p>
+    <a href="{{ url_for('index') }}" class="btn-primary">Return to Speech Analyser</a>
+  </div>
+</section>
+{% endblock %}

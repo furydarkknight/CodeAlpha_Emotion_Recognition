@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Emotion Challenge — VoxSense SER{% endblock %}
+
+{% block content %}
+<section class="hero-band hero-compact">
+  <div class="container">
+    <span class="pill-badge">Interactive Experiment</span>
+    <h1>Emotion Acting Challenge</h1>
+    <p class="hero-sub">
+      Can the CNN-BiLSTM model recognise your acted tone? Read the neutral sentence below in the target emotion and test your streak.
+    </p>
+  </div>
+</section>
+
+<section class="container challenge-grid">
+  <div class="card challenge-prompt-card">
+    <div class="streak-bar">
+      <div class="streak-pill">🔥 Current Streak: <strong id="challenge-streak">0</strong></div>
+      <div class="streak-pill">🏆 Best Streak: <strong id="challenge-best">0</strong></div>
+      <div class="streak-pill">Attempts: <strong id="challenge-attempts">0</strong></div>
+    </div>
+
+    <div class="prompt-stage">
+      <p class="caption-muted">TARGET EMOTION</p>
+      <div class="target-emotion-badge" id="target-emotion-box">
+        <span id="target-emoji" aria-hidden="true">😠</span>
+        <strong id="target-emotion-name">ANGRY</strong>
+      </div>
+
+      <p class="caption-muted">SAY THIS NEUTRAL SENTENCE IN THAT TONE</p>
+      <blockquote id="target-sentence" class="sentence-box">
+        "Kids are talking by the door."
+      </blockquote>
+
+      <div class="challenge-controls">
+        <button type="button" id="btn-new-prompt" class="btn-secondary">🎲 New Prompt</button>
+        <select id="challenge-model-select" class="select-input select-compact" aria-label="Challenge model">
+          <option value="cnn_lstm" selected>CNN-BiLSTM (Default)</option>
+          <option value="ensemble">Ensemble (Mean of 3)</option>
+          <option value="cnn">2D CNN</option>
+          <option value="lstm">BiLSTM</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="recorder-stage challenge-recorder">
+      <canvas id="challenge-waveform" width="560" height="100" aria-label="Challenge microphone waveform"></canvas>
+      <div class="meter-row">
+        <div class="level-track"><div id="challenge-level-bar" class="level-fill"></div></div>
+        <span id="challenge-timer" class="timer-badge">00:00 / 00:30</span>
+      </div>
+      <div class="recorder-controls">
+        <button type="button" id="btn-challenge-record" class="btn-record">
+          <span class="rec-dot" aria-hidden="true"></span>
+          <span id="btn-challenge-record-label">Record Attempt</span>
+        </button>
+        <label class="btn-secondary upload-inline" for="challenge-file-input">
+          Or Upload WAV/MP3
+          <input type="file" id="challenge-file-input" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm" class="sr-only">
+        </label>
+      </div>
+      <p id="challenge-mic-status" class="helper-text">Hit Record, act the sentence, then hit Stop to score automatically.</p>
+    </div>
+
+    <div class="alert-banner alert-info">
+      <strong>Keep in mind:</strong> A low score does <em>not</em> mean you are bad at acting!
+      These models achieve 51–58% accuracy on RAVDESS studio clips and struggle with different microphones, accents, or room acoustics.
+    </div>
+  </div>
+
+  <div class="card challenge-result-card">
+    <h2>Round Result</h2>
+    <div id="challenge-empty" class="empty-state">
+      <div class="empty-illustration" aria-hidden="true">🎭</div>
+      <h3>Ready when you are</h3>
+      <p>Record or upload your attempt to see whether the model guessed the target emotion.</p>
+    </div>
+
+    <div id="challenge-loading" class="loading-state hidden">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Evaluating your voice clip...</p>
+    </div>
+
+    <div id="challenge-result" class="hidden">
+      <div id="challenge-verdict" class="verdict-banner"></div>
+      <div class="sub-block">
+        <h4>Top 3 Model Confidences</h4>
+        <div id="challenge-top3" class="top3-grid"></div>
+      </div>
+      <div class="sub-block">
+        <h4>Target Emotion Rank</h4>
+        <p id="challenge-target-rank" class="helper-text"></p>
+      </div>
+      <button type="button" id="btn-next-round" class="btn-primary btn-lg">Try Next Prompt →</button>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/wav-encoder.js') }}"></script>
+<script src="{{ url_for('static', filename='js/recorder.js') }}"></script>
+<script src="{{ url_for('static', filename='js/challenge.js') }}"></script>
+{% endblock %}
